@@ -55,9 +55,8 @@ root.title("ExamMate - Student Registration")
 root.geometry("1030x540")
 root.resizable(False, False)
 
-# Purple-blue background
-tk.Frame(root, bg="#5B70E5").place(x=0, y=0, relwidth=0.5, relheight=1)
-tk.Frame(root, bg="#7950A9").place(relx=0.5, y=0, relwidth=0.5, relheight=1)
+# Purple background
+root.configure(bg="#7950A9")
 
 # White form card
 card = tk.Frame(root, bg="white", width=350, height=440)
