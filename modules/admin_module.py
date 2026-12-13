@@ -27,9 +27,9 @@ def submit_details():
         messagebox.showwarning("Missing details", "Please fill in all fields.")
         return
 
-    if not re.match(r"^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", email):
-        messagebox.showerror("Invalid email", "Enter a valid email address.")
-        return
+    if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
+    messagebox.showerror("Invalid email", "Enter a valid email address.")
+    return
 
     try:
         with sqlite3.connect(DB_NAME) as con:
