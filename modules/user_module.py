@@ -243,7 +243,7 @@ def show_dashboard(student_name):
 
     from modules.upload_module import show_upload_page
 
-    show_upload_page(root, student_name)
+    show_upload_page(root, student_name, show_login)
 
 
 # START APPLICATION
@@ -251,8 +251,13 @@ create_table()
 
 root = tk.Tk()
 root.title("ExamMate - Student Portal")
-root.geometry("500x650")
-root.resizable(False, False)
+
+# Open application in full screen (maximized)
+root.state("zoomed")
+
+# Allow window resizing
+root.resizable(True, True)
+
 root.configure(bg="#EAF0FF")
 
 show_register()
