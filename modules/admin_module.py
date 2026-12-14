@@ -1,6 +1,7 @@
 import tkinter as tk
 from tkinter import ttk, messagebox
 import sqlite3
+from database import connect_db
 import hashlib
 import secrets
 import re
@@ -10,7 +11,7 @@ DB_NAME = "exammate.db"
 
 # DATABASE SETUP
 def setup_database():
-    with sqlite3.connect(DB_NAME) as con:
+    with connect_db() as con:
         con.execute("""
             CREATE TABLE IF NOT EXISTS student_profiles (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -65,7 +66,7 @@ def create_card(title, subtitle, height=500):
         root,
         bg="white",
         width=390,
-        height=height
+        height=630
     )
     card.place(relx=0.5, rely=0.5, anchor="center")
     card.pack_propagate(False)
@@ -171,7 +172,7 @@ def show_register():
         relief="flat",
         cursor="hand2"
     ).pack(fill="x", padx=35, ipady=7, pady=12)
-
+    
     tk.Button(
         card,
         text="Already have an account? Login",
@@ -403,8 +404,8 @@ setup_database()
 
 root = tk.Tk()
 root.title("ExamMate - Student Portal")
-root.geometry("1030x600")
-root.resizable(False, False)
+root.geometry("1030x650")
+root.resizable(True, True)
 
 show_register()
 

@@ -1,8 +1,9 @@
-
 import sqlite3
 
+DB_NAME = "exam_mate.db"
+
 def connect_db():
-    connection = sqlite3.connect("exam_mate.db")
+    connection = sqlite3.connect(DB_NAME)
     return connection
 
 
