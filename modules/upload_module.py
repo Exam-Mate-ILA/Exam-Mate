@@ -82,6 +82,21 @@ def show_upload_page(root, student_name, logout_callback=None):
         bg=WHITE, fg=PRIMARY
     ).pack(anchor="w", padx=19, pady=(27, 35))
 
+   
+    # ---------------- SIDEBAR MENU ----------------
+
+    def open_question_papers():
+        from modules.question_papers_module import show_question_papers_page
+
+        show_question_papers_page(
+            root,
+            student_name,
+            role="student",
+            on_back=lambda: show_upload_page(
+                root, student_name, logout_callback
+            )
+        )
+
     menu_items = [
         ("▦", "Dashboard"),
         ("▤", "Upload Chapter"),
@@ -96,14 +111,24 @@ def show_upload_page(root, student_name, logout_callback=None):
     for symbol, item in menu_items:
         selected = item == "Upload Chapter"
 
+        if item == "Question Papers":
+            action = open_question_papers
+        elif item == "Upload Chapter":
+            # Reopen the current upload workspace.
+            action = lambda: show_upload_page(
+                root, student_name, logout_callback
+            )
+        else:
+            action = lambda name=item: messagebox.showinfo(
+                "ExamMate",
+                name + " module will be connected next."
+            )
+
         tk.Button(
             sidebar,
             text=f"{symbol}   {item}",
             anchor="w",
-            command=lambda name=item: messagebox.showinfo(
-                "ExamMate",
-                name + " module will be connected next."
-            ),
+            command=action,
             bg="#EEEAFE" if selected else WHITE,
             fg=PRIMARY if selected else "#606579",
             activebackground="#EEEAFE",
