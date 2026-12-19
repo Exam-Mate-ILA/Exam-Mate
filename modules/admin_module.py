@@ -1,4 +1,3 @@
-
 import tkinter as tk
 from tkinter import ttk, messagebox
 import sqlite3
@@ -67,7 +66,7 @@ def create_card(title, subtitle, height=500):
         root,
         bg="white",
         width=390,
-        height=650
+        height=630
     )
     card.place(relx=0.5, rely=0.5, anchor="center")
     card.pack_propagate(False)
@@ -173,7 +172,7 @@ def show_register():
         relief="flat",
         cursor="hand2"
     ).pack(fill="x", padx=35, ipady=7, pady=12)
-
+    
     tk.Button(
         card,
         text="Already have an account? Login",
