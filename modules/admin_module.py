@@ -226,7 +226,7 @@ def register_student():
     password_hash = hash_password(password, salt)
 
     try:
-        with sqlite3.connect(DB_NAME) as con:
+        with connect_db() as con:
 
             existing = con.execute(
                 "SELECT password_hash FROM student_profiles WHERE email=?",
