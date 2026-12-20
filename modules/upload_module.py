@@ -1,563 +1,823 @@
+
 import tkinter as tk
 from tkinter import filedialog, messagebox
-import sqlite3
 import os
 import shutil
 from datetime import datetime
 
-# Keep this DB name same as user_module.py
-DB_NAME = "exammate.db"
+from database import connect_db
 
-# Uploaded PDFs are copied into this folder inside the project
-UPLOAD_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "uploads")
+
+# --------------------------------------------------
+# CONFIGURATION
+# --------------------------------------------------
+
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+UPLOAD_DIR = os.path.join(BASE_DIR, "uploads")
+
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 
-BG = "#F4F6FA"
-WHITE = "#FFFFFF"
-PRIMARY = "#6554C0"
-PRIMARY_DARK = "#5141A8"
-TEXT = "#20243A"
-MUTED = "#85899B"
-BORDER = "#E8EAF1"
-GREEN = "#2EAD72"
-RED = "#D94B55"
+BG_COLOR = "#F4F2FA"
+SIDEBAR_COLOR = "#241B3A"
+PRIMARY_COLOR = "#7651D5"
+CARD_COLOR = "#FFFFFF"
+TEXT_COLOR = "#282238"
+MUTED_COLOR = "#77718A"
 
+
+# --------------------------------------------------
+# DATABASE SETUP
+# --------------------------------------------------
 
 def setup_upload_database():
-    """Create the upload table without changing the students table."""
-    with sqlite3.connect(DB_NAME) as con:
-        con.execute("""
-            CREATE TABLE IF NOT EXISTS uploaded_papers (
+
+    connection = connect_db()
+
+    try:
+        cursor = connection.cursor()
+
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS uploaded_files (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
-                student_name TEXT,
-                file_name TEXT,
-                file_path TEXT,
-                upload_date TEXT
+                student_name TEXT NOT NULL,
+                file_name TEXT NOT NULL,
+                file_path TEXT NOT NULL,
+                upload_date TEXT NOT NULL
             )
         """)
 
+        connection.commit()
 
-def make_button(parent, text, command, bg=PRIMARY, fg=WHITE,
-                font_size=9, padx=14, pady=8):
-    return tk.Button(
-        parent,
-        text=text,
-        command=command,
-        bg=bg,
-        fg=fg,
-        activebackground=PRIMARY_DARK if bg == PRIMARY else bg,
-        activeforeground=fg,
-        relief="flat",
-        bd=0,
-        cursor="hand2",
-        font=("Segoe UI", font_size, "bold"),
-        padx=padx,
-        pady=pady
-    )
+    finally:
+        connection.close()
 
 
-def show_upload_page(root, student_name, logout_callback=None):
-    """Display the modern upload page after successful student login."""
-    setup_upload_database()
+# --------------------------------------------------
+# CLEAR WINDOW
+# --------------------------------------------------
+
+def clear_window(root):
 
     for widget in root.winfo_children():
         widget.destroy()
 
-    root.title("ExamMate - Student Workspace")
-    root.state("zoomed")
-    root.minsize(1050, 680)
-    root.configure(bg=BG)
-    # Main application layout
-    app = tk.Frame(root, bg=BG)
-    app.pack(fill="both", expand=True)
 
-    # ---------------- SIDEBAR ----------------
-    sidebar = tk.Frame(app, bg=WHITE, width=210)
+# --------------------------------------------------
+# MAIN STUDENT WORKSPACE
+# --------------------------------------------------
+
+def show_upload_page(root, student_name, logout_callback=None):
+
+    setup_upload_database()
+
+    clear_window(root)
+
+    root.title("Exam-Mate | Student Workspace")
+    root.geometry("1100x700")
+    root.minsize(1000, 650)
+
+    try:
+        root.state("zoomed")
+    except tk.TclError:
+        pass
+
+    root.configure(bg=BG_COLOR)
+
+    # --------------------------------------------------
+    # MAIN LAYOUT
+    # --------------------------------------------------
+
+    main_container = tk.Frame(root, bg=BG_COLOR)
+    main_container.pack(fill="both", expand=True)
+
+    # --------------------------------------------------
+    # SIDEBAR
+    # --------------------------------------------------
+
+    sidebar = tk.Frame(
+        main_container,
+        bg=SIDEBAR_COLOR,
+        width=240
+    )
+
     sidebar.pack(side="left", fill="y")
     sidebar.pack_propagate(False)
 
+    logo = tk.Label(
+        sidebar,
+        text="EXAM-MATE",
+        font=("Arial", 21, "bold"),
+        bg=SIDEBAR_COLOR,
+        fg="white"
+    )
+
+    logo.pack(pady=(30, 5))
+
+    logo_subtitle = tk.Label(
+        sidebar,
+        text="SMART LEARNING PLATFORM",
+        font=("Arial", 8, "bold"),
+        bg=SIDEBAR_COLOR,
+        fg="#B9A9E8"
+    )
+
+    logo_subtitle.pack(pady=(0, 35))
+
     tk.Label(
-        sidebar, text="▣  ExamMate",
-        font=("Segoe UI", 19, "bold"),
-        bg=WHITE, fg=PRIMARY
-    ).pack(anchor="w", padx=19, pady=(27, 35))
+        sidebar,
+        text=f"Welcome, {student_name}",
+        font=("Arial", 11, "bold"),
+        bg=SIDEBAR_COLOR,
+        fg="white",
+        wraplength=200
+    ).pack(pady=(0, 25), padx=10)
 
-   
-    # ---------------- SIDEBAR MENU ----------------
+    # --------------------------------------------------
+    # CONTENT AREA
+    # --------------------------------------------------
 
-    def open_question_papers():
-        from modules.question_papers_module import show_question_papers_page
+    content = tk.Frame(
+        main_container,
+        bg=BG_COLOR
+    )
 
-        show_question_papers_page(
-            root,
-            student_name,
-            role="student",
-            on_back=lambda: show_upload_page(
-                root, student_name, logout_callback
+    content.pack(
+        side="right",
+        fill="both",
+        expand=True
+    )
+
+    # --------------------------------------------------
+    # CONTENT HEADER
+    # --------------------------------------------------
+
+    header = tk.Frame(content, bg=BG_COLOR)
+    header.pack(fill="x", padx=35, pady=(25, 10))
+
+    tk.Label(
+        header,
+        text="Student Workspace",
+        font=("Arial", 23, "bold"),
+        bg=BG_COLOR,
+        fg=TEXT_COLOR
+    ).pack(anchor="w")
+
+    tk.Label(
+        header,
+        text="Manage your study materials and learning activities.",
+        font=("Arial", 10),
+        bg=BG_COLOR,
+        fg=MUTED_COLOR
+    ).pack(anchor="w", pady=(5, 0))
+
+    # --------------------------------------------------
+    # PAGE AREA
+    # --------------------------------------------------
+
+    page_area = tk.Frame(content, bg=BG_COLOR)
+    page_area.pack(
+        fill="both",
+        expand=True,
+        padx=35,
+        pady=20
+    )
+
+    # --------------------------------------------------
+    # UPLOAD DATABASE FUNCTIONS
+    # --------------------------------------------------
+
+    def refresh_files():
+
+        for widget in file_list_frame.winfo_children():
+            widget.destroy()
+
+        connection = connect_db()
+
+        try:
+            cursor = connection.cursor()
+
+            cursor.execute("""
+                SELECT id, file_name, file_path, upload_date
+                FROM uploaded_files
+                WHERE student_name = ?
+                ORDER BY id DESC
+            """, (student_name,))
+
+            records = cursor.fetchall()
+
+        finally:
+            connection.close()
+
+        if not records:
+
+            tk.Label(
+                file_list_frame,
+                text="No files uploaded yet.",
+                font=("Arial", 11),
+                bg=CARD_COLOR,
+                fg=MUTED_COLOR
+            ).pack(pady=25)
+
+            return
+
+        for record in records:
+
+            file_id, file_name, file_path, upload_date = record
+
+            file_card = tk.Frame(
+                file_list_frame,
+                bg="#F8F6FC",
+                padx=15,
+                pady=12
+            )
+
+            file_card.pack(
+                fill="x",
+                pady=6,
+                padx=5
+            )
+
+            details = tk.Frame(
+                file_card,
+                bg="#F8F6FC"
+            )
+
+            details.pack(side="left", fill="x", expand=True)
+
+            tk.Label(
+                details,
+                text=f"📄 {file_name}",
+                font=("Arial", 10, "bold"),
+                bg="#F8F6FC",
+                fg=TEXT_COLOR,
+                anchor="w"
+            ).pack(anchor="w")
+
+            tk.Label(
+                details,
+                text=f"Uploaded: {upload_date}",
+                font=("Arial", 8),
+                bg="#F8F6FC",
+                fg=MUTED_COLOR
+            ).pack(anchor="w", pady=(4, 0))
+
+            actions = tk.Frame(
+                file_card,
+                bg="#F8F6FC"
+            )
+
+            actions.pack(side="right")
+
+            tk.Button(
+                actions,
+                text="Open",
+                bg=PRIMARY_COLOR,
+                fg="white",
+                relief="flat",
+                padx=12,
+                cursor="hand2",
+                command=lambda path=file_path: open_file(path)
+            ).pack(side="left", padx=4)
+
+            tk.Button(
+                actions,
+                text="Delete",
+                bg="#E85B68",
+                fg="white",
+                relief="flat",
+                padx=12,
+                cursor="hand2",
+                command=lambda fid=file_id, path=file_path:
+                    remove_file(fid, path)
+            ).pack(side="left", padx=4)
+
+    # --------------------------------------------------
+    # OPEN FILE
+    # --------------------------------------------------
+
+    def open_file(file_path):
+
+        if not os.path.exists(file_path):
+
+            messagebox.showerror(
+                "File Not Found",
+                "The uploaded file could not be found."
+            )
+
+            return
+
+        try:
+            os.startfile(file_path)
+
+        except Exception as error:
+
+            messagebox.showerror(
+                "Error",
+                f"Unable to open file:\n{error}"
+            )
+
+    # --------------------------------------------------
+    # DELETE FILE
+    # --------------------------------------------------
+
+    def remove_file(file_id, file_path):
+
+        confirm = messagebox.askyesno(
+            "Delete File",
+            "Are you sure you want to delete this file?"
+        )
+
+        if not confirm:
+            return
+
+        connection = connect_db()
+
+        try:
+            cursor = connection.cursor()
+
+            cursor.execute("""
+                DELETE FROM uploaded_files
+                WHERE id = ? AND student_name = ?
+            """, (file_id, student_name))
+
+            connection.commit()
+
+        except Exception as error:
+
+            messagebox.showerror(
+                "Database Error",
+                str(error)
+            )
+
+            return
+
+        finally:
+            connection.close()
+
+        if os.path.exists(file_path):
+
+            try:
+                os.remove(file_path)
+
+            except OSError as error:
+
+                messagebox.showwarning(
+                    "File Warning",
+                    f"Database record deleted, but the file could not be removed:\n{error}"
+                )
+
+        refresh_files()
+
+        messagebox.showinfo(
+            "Success",
+            "File deleted successfully."
+        )
+
+    # --------------------------------------------------
+    # UPLOAD FILE
+    # --------------------------------------------------
+
+    def upload_file():
+
+        selected_file = filedialog.askopenfilename(
+            title="Select Study Material",
+            filetypes=[
+                ("PDF Files", "*.pdf")
+            ]
+        )
+
+        if not selected_file:
+            return
+
+        original_name = os.path.basename(selected_file)
+
+        if not original_name.lower().endswith(".pdf"):
+
+            messagebox.showerror(
+                "Invalid File",
+                "Only PDF files are allowed."
+            )
+
+            return
+
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+
+        safe_name = f"{timestamp}_{original_name}"
+
+        destination = os.path.join(
+            UPLOAD_DIR,
+            safe_name
+        )
+
+        try:
+
+            shutil.copy2(
+                selected_file,
+                destination
+            )
+
+            connection = connect_db()
+
+            try:
+                cursor = connection.cursor()
+
+                cursor.execute("""
+                    INSERT INTO uploaded_files
+                    (student_name, file_name, file_path, upload_date)
+                    VALUES (?, ?, ?, ?)
+                """, (
+                    student_name,
+                    original_name,
+                    destination,
+                    datetime.now().strftime("%d-%m-%Y %I:%M %p")
+                ))
+
+                connection.commit()
+
+            finally:
+                connection.close()
+
+            refresh_files()
+
+            messagebox.showinfo(
+                "Upload Successful",
+                "Your PDF has been uploaded successfully."
+            )
+
+        except Exception as error:
+
+            if os.path.exists(destination):
+                os.remove(destination)
+
+            messagebox.showerror(
+                "Upload Failed",
+                f"Unable to upload file:\n{error}"
+            )
+
+    # --------------------------------------------------
+    # UPLOAD PAGE UI
+    # --------------------------------------------------
+
+    def show_upload_section():
+
+        for widget in page_area.winfo_children():
+            widget.destroy()
+
+        # Upload card
+
+        upload_card = tk.Frame(
+            page_area,
+            bg=CARD_COLOR,
+            padx=25,
+            pady=25,
+            highlightbackground="#E5E0F0",
+            highlightthickness=1
+        )
+
+        upload_card.pack(fill="x", pady=(0, 20))
+
+        tk.Label(
+            upload_card,
+            text="Upload Study Materials",
+            font=("Arial", 16, "bold"),
+            bg=CARD_COLOR,
+            fg=TEXT_COLOR
+        ).pack(anchor="w")
+
+        tk.Label(
+            upload_card,
+            text="Upload your chapter notes and study materials in PDF format.",
+            font=("Arial", 10),
+            bg=CARD_COLOR,
+            fg=MUTED_COLOR
+        ).pack(anchor="w", pady=(8, 18))
+
+        tk.Button(
+            upload_card,
+            text="+  Upload PDF",
+            font=("Arial", 10, "bold"),
+            bg=PRIMARY_COLOR,
+            fg="white",
+            activebackground="#6240B8",
+            activeforeground="white",
+            relief="flat",
+            padx=22,
+            pady=12,
+            cursor="hand2",
+            command=upload_file
+        ).pack(anchor="w")
+
+        # Uploaded files card
+
+        files_card = tk.Frame(
+            page_area,
+            bg=CARD_COLOR,
+            padx=20,
+            pady=20,
+            highlightbackground="#E5E0F0",
+            highlightthickness=1
+        )
+
+        files_card.pack(fill="both", expand=True)
+
+        top_row = tk.Frame(files_card, bg=CARD_COLOR)
+        top_row.pack(fill="x", pady=(0, 15))
+
+        tk.Label(
+            top_row,
+            text="My Uploaded Files",
+            font=("Arial", 15, "bold"),
+            bg=CARD_COLOR,
+            fg=TEXT_COLOR
+        ).pack(side="left")
+
+        tk.Button(
+            top_row,
+            text="Refresh",
+            bg="#EEE9FA",
+            fg=PRIMARY_COLOR,
+            relief="flat",
+            padx=12,
+            cursor="hand2",
+            command=refresh_files
+        ).pack(side="right")
+
+        # Scrollable file list
+
+        list_container = tk.Frame(
+            files_card,
+            bg=CARD_COLOR
+        )
+
+        list_container.pack(
+            fill="both",
+            expand=True
+        )
+
+        canvas = tk.Canvas(
+            list_container,
+            bg=CARD_COLOR,
+            highlightthickness=0
+        )
+
+        scrollbar = tk.Scrollbar(
+            list_container,
+            orient="vertical",
+            command=canvas.yview
+        )
+
+        global file_list_frame
+
+        file_list_frame = tk.Frame(
+            canvas,
+            bg=CARD_COLOR
+        )
+
+        file_list_frame.bind(
+            "<Configure>",
+            lambda event: canvas.configure(
+                scrollregion=canvas.bbox("all")
             )
         )
 
-    menu_items = [
-        ("▦", "Dashboard"),
-        ("▤", "Upload Chapter"),
-        ("▣", "Question Papers"),
-        ("⌕", "AI Smart Search"),
-        ("✦", "AI Answer Assistant"),
-        ("▥", "Repeated Questions"),
-        ("◷", "AI Practice Test"),
-        ("▧", "My Bookmarks"),
-    ]
+        canvas_window = canvas.create_window(
+            (0, 0),
+            window=file_list_frame,
+            anchor="nw"
+        )
 
-    for symbol, item in menu_items:
-        selected = item == "Upload Chapter"
-
-        if item == "Question Papers":
-            action = open_question_papers
-        elif item == "Upload Chapter":
-            # Reopen the current upload workspace.
-            action = lambda: show_upload_page(
-                root, student_name, logout_callback
+        canvas.bind(
+            "<Configure>",
+            lambda event: canvas.itemconfig(
+                canvas_window,
+                width=event.width
             )
-        else:
-            action = lambda name=item: messagebox.showinfo(
-                "ExamMate",
-                name + " module will be connected next."
+        )
+
+        canvas.configure(
+            yscrollcommand=scrollbar.set
+        )
+
+        canvas.pack(side="left", fill="both", expand=True)
+        scrollbar.pack(side="right", fill="y")
+
+        refresh_files()
+
+    # --------------------------------------------------
+    # PLACEHOLDER PAGES
+    # --------------------------------------------------
+
+    def show_placeholder(module_name):
+
+        for widget in page_area.winfo_children():
+            widget.destroy()
+
+        card = tk.Frame(
+            page_area,
+            bg=CARD_COLOR,
+            padx=30,
+            pady=35
+        )
+
+        card.pack(fill="both", expand=True)
+
+        tk.Label(
+            card,
+            text=module_name,
+            font=("Arial", 19, "bold"),
+            bg=CARD_COLOR,
+            fg=TEXT_COLOR
+        ).pack(pady=(40, 10))
+
+        tk.Label(
+            card,
+            text="This module will be connected next.",
+            font=("Arial", 11),
+            bg=CARD_COLOR,
+            fg=MUTED_COLOR
+        ).pack()
+
+    # --------------------------------------------------
+    # QUESTION PAPERS NAVIGATION
+    # --------------------------------------------------
+
+    def open_question_papers():
+
+        try:
+
+            from modules.question_papers_module import show_question_papers_page
+
+            show_question_papers_page(
+                root,
+                student_name,
+                role="student",
+                on_back=lambda: show_upload_page(
+                    root,
+                    student_name,
+                    logout_callback
+                )
             )
 
-        tk.Button(
+        except ImportError as error:
+
+            messagebox.showerror(
+                "Module Import Error",
+                f"Unable to load Question Papers module:\n{error}"
+            )
+
+        except Exception as error:
+
+            messagebox.showerror(
+                "Error",
+                f"Unable to open Question Papers:\n{error}"
+            )
+
+    # --------------------------------------------------
+    # AI SMART SEARCH NAVIGATION
+    # --------------------------------------------------
+
+    def open_smart_search():
+
+        try:
+            from modules.search_module import show_smart_search_page
+
+            show_smart_search_page(
+                root,
+                student_name,
+                on_back=lambda: show_upload_page(
+                    root,
+                    student_name,
+                    logout_callback
+                )
+            )
+
+        except ImportError as error:
+
+            messagebox.showerror(
+                "Module Import Error",
+                f"Unable to load Smart Search module:\n{error}"
+            )
+
+        except Exception as error:
+
+            messagebox.showerror(
+                "Smart Search Error",
+                f"Unable to open Smart Search:\n{error}"
+            )
+
+
+    # --------------------------------------------------
+    # SIDEBAR BUTTONS
+    # --------------------------------------------------
+
+    def sidebar_button(text, command):
+
+        button = tk.Button(
             sidebar,
-            text=f"{symbol}   {item}",
-            anchor="w",
-            command=action,
-            bg="#EEEAFE" if selected else WHITE,
-            fg=PRIMARY if selected else "#606579",
-            activebackground="#EEEAFE",
-            activeforeground=PRIMARY,
+            text=text,
+            font=("Arial", 10),
+            bg=SIDEBAR_COLOR,
+            fg="#E8E1F7",
+            activebackground=PRIMARY_COLOR,
+            activeforeground="white",
             relief="flat",
-            bd=0,
-            font=("Segoe UI", 9, "bold" if selected else "normal"),
-            padx=17,
-            pady=12,
-            cursor="hand2"
-        ).pack(fill="x", padx=10, pady=2)
+            anchor="w",
+            padx=25,
+            pady=13,
+            cursor="hand2",
+            command=command
+        )
 
-    tk.Frame(sidebar, bg=BORDER, height=1).pack(
-        fill="x", padx=17, pady=(20, 13)
+        button.pack(fill="x", padx=8, pady=2)
+
+        return button
+
+    sidebar_button(
+        "▣  Dashboard",
+        show_upload_section
     )
 
-    tk.Label(
-        sidebar, text="STUDENT ACCOUNT",
-        bg=WHITE, fg=MUTED,
-        font=("Segoe UI", 8, "bold")
-    ).pack(anchor="w", padx=19, pady=(2, 8))
+    sidebar_button(
+        "↑  Upload Chapter",
+        show_upload_section
+    )
 
-    tk.Label(
-        sidebar, text="👤  " + student_name,
-        bg=WHITE, fg=TEXT,
-        font=("Segoe UI", 9, "bold"),
-        wraplength=170, justify="left"
-    ).pack(anchor="w", padx=19)
+    sidebar_button(
+        "▤  Question Papers",
+        open_question_papers
+    )
+
+    sidebar_button(
+        "⌕  AI Smart Search",
+        open_smart_search
+    )
+
+    sidebar_button(
+        "✎  AI Answer Assistant",
+        lambda: show_placeholder("AI Answer Assistant")
+    )
+
+    sidebar_button(
+        "↻  Repeated Questions",
+        lambda: show_placeholder("Repeated Questions")
+    )
+
+    sidebar_button(
+        "✓  AI Practice Test",
+        lambda: show_placeholder("AI Practice Test")
+    )
+
+    sidebar_button(
+        "☆  My Bookmarks",
+        lambda: show_placeholder("My Bookmarks")
+    )
+
+    # --------------------------------------------------
+    # LOGOUT
+    # --------------------------------------------------
+
+    tk.Frame(
+        sidebar,
+        bg="#514467",
+        height=1
+    ).pack(fill="x", padx=15, pady=(25, 15))
 
     def logout():
+
+        confirm = messagebox.askyesno(
+            "Logout",
+            "Are you sure you want to logout?"
+        )
+
+        if not confirm:
+            return
+
         if logout_callback:
             logout_callback()
         else:
             messagebox.showinfo(
                 "Logout",
-                "To return to login, connect the logout callback in user_module.py."
+                "Please connect the logout callback."
             )
 
-    make_button(
-        sidebar, "Logout", logout,
-        bg="#FCEBEC", fg=RED,
-        font_size=9, pady=9
-    ).pack(side="bottom", fill="x", padx=17, pady=20)
-
-    # ---------------- MAIN CONTENT ----------------
-    main = tk.Frame(app, bg=BG)
-    main.pack(side="left", fill="both", expand=True)
-
-    topbar = tk.Frame(main, bg=WHITE, height=62)
-    topbar.pack(fill="x")
-    topbar.pack_propagate(False)
-
-    tk.Label(
-        topbar, text="ExamMate  /  Student Workspace",
-        bg=WHITE, fg=MUTED,
-        font=("Segoe UI", 9)
-    ).pack(side="left", padx=25)
-
-    tk.Label(
-        topbar, text="●  STUDENT PORTAL",
-        bg=WHITE, fg=PRIMARY,
-        font=("Segoe UI", 9, "bold")
-    ).pack(side="right", padx=25)
-
-    content = tk.Frame(main, bg=BG)
-    content.pack(fill="both", expand=True, padx=27, pady=20)
-
-    # Page heading
-    heading = tk.Frame(content, bg=BG)
-    heading.pack(fill="x", pady=(0, 18))
-
-    heading_left = tk.Frame(heading, bg=BG)
-    heading_left.pack(side="left")
-
-    tk.Label(
-        heading_left, text="Upload Chapter",
-        bg=BG, fg=TEXT,
-        font=("Segoe UI", 22, "bold")
-    ).pack(anchor="w")
-
-    tk.Label(
-        heading_left,
-        text="Upload your PDF chapter and organize your study materials.",
-        bg=BG, fg=MUTED,
-        font=("Segoe UI", 9)
-    ).pack(anchor="w", pady=(4, 0))
-
-    make_button(
-        heading, "✦  Start study session",
-        lambda: messagebox.showinfo(
-            "Study Session",
-            "Study session functionality can be added here."
-        ),
-        font_size=9, pady=9
-    ).pack(side="right", anchor="n")
-
-    body = tk.Frame(content, bg=BG)
-    body.pack(fill="both", expand=True)
-
-    left = tk.Frame(body, bg=BG)
-    left.pack(side="left", fill="both", expand=True, padx=(0, 17))
-
-    right = tk.Frame(body, bg=BG, width=245)
-    right.pack(side="right", fill="y")
-    right.pack_propagate(False)
-
-    # ---------------- UPLOAD CARD ----------------
-    upload_card = tk.Frame(
-        left, bg=WHITE,
-        highlightthickness=1, highlightbackground=BORDER,
-        padx=19, pady=15
-    )
-    upload_card.pack(fill="x")
-
-    tk.Label(
-        upload_card, text="Add your study material",
-        bg=WHITE, fg=TEXT,
-        font=("Segoe UI", 12, "bold")
-    ).pack(anchor="w")
-
-    drop_area = tk.Frame(
-        upload_card, bg="#FBFAFF",
-        highlightthickness=1, highlightbackground="#D8D2F0",
-        height=205
-    )
-    drop_area.pack(fill="x", pady=(13, 10))
-    drop_area.pack_propagate(False)
-
-    tk.Label(
-        drop_area, text="☁",
-        bg="#EDE9FF", fg=PRIMARY,
-        font=("Segoe UI", 27, "bold"),
-        width=3, height=1
-    ).pack(pady=(19, 7))
-
-    tk.Label(
-        drop_area, text="Select your PDF file",
-        bg="#FBFAFF", fg=TEXT,
-        font=("Segoe UI", 11, "bold")
-    ).pack()
-
-    tk.Label(
-        drop_area, text="Browse your computer and choose a chapter PDF",
-        bg="#FBFAFF", fg=MUTED,
-        font=("Segoe UI", 8)
-    ).pack(pady=(4, 8))
-
-    selected_file_label = tk.Label(
-        drop_area, text="No file selected",
-        bg="#FBFAFF", fg=MUTED,
-        font=("Segoe UI", 8)
-    )
-    selected_file_label.pack(pady=(0, 7))
-
-    selected_file = {"path": ""}
-
-    def browse_file():
-        path = filedialog.askopenfilename(
-            title="Choose a PDF chapter",
-            filetypes=[("PDF files", "*.pdf")]
-        )
-        if path:
-            selected_file["path"] = path
-            selected_file_label.config(
-                text=os.path.basename(path),
-                fg=PRIMARY
-            )
-
-    make_button(
-        drop_area, "▣  Browse Files", browse_file,
-        font_size=9, padx=18, pady=7
-    ).pack()
-
-    tk.Label(
-        upload_card,
-        text="PDF files only  •  Upload one chapter at a time",
-        bg=WHITE, fg=MUTED,
-        font=("Segoe UI", 8)
-    ).pack()
-
-    # ---------------- UPLOADED FILES ----------------
-    files_heading = tk.Frame(left, bg=BG)
-    files_heading.pack(fill="x", pady=(19, 9))
-
-    tk.Label(
-        files_heading, text="Uploaded Chapters",
-        bg=BG, fg=TEXT,
-        font=("Segoe UI", 12, "bold")
-    ).pack(side="left")
-
-    files_panel = tk.Frame(
-        left, bg=WHITE,
-        highlightthickness=1, highlightbackground=BORDER,
-        padx=11, pady=9
-    )
-    files_panel.pack(fill="both", expand=True)
-
-    file_list = tk.Frame(files_panel, bg=WHITE)
-    file_list.pack(fill="both", expand=True)
-
-    def refresh_files():
-        for widget in file_list.winfo_children():
-            widget.destroy()
-
-        with sqlite3.connect(DB_NAME) as con:
-            records = con.execute("""
-                SELECT id, file_name, file_path, upload_date
-                FROM uploaded_papers
-                WHERE student_name=?
-                ORDER BY id DESC
-            """, (student_name,)).fetchall()
-
-        if not records:
-            tk.Label(
-                file_list,
-                text="No chapters uploaded yet. Browse Files to add your first PDF.",
-                bg=WHITE, fg=MUTED,
-                font=("Segoe UI", 9),
-                wraplength=560, pady=22
-            ).pack(fill="x")
-            return
-
-        for file_id, name, path, date in records:
-            row = tk.Frame(
-                file_list, bg=WHITE,
-                highlightthickness=1, highlightbackground=BORDER,
-                padx=9, pady=8
-            )
-            row.pack(fill="x", pady=4)
-
-            tk.Label(
-                row, text="PDF",
-                bg="#EAF7F0", fg=GREEN,
-                font=("Segoe UI", 8, "bold"),
-                padx=9, pady=7
-            ).pack(side="left", padx=(0, 9))
-
-            details = tk.Frame(row, bg=WHITE)
-            details.pack(side="left", fill="x", expand=True)
-
-            tk.Label(
-                details, text=name,
-                bg=WHITE, fg=TEXT,
-                font=("Segoe UI", 9, "bold"),
-                wraplength=300, justify="left"
-            ).pack(anchor="w")
-
-            tk.Label(
-                details, text="Uploaded: " + date,
-                bg=WHITE, fg=MUTED,
-                font=("Segoe UI", 8)
-            ).pack(anchor="w", pady=(3, 0))
-
-            def open_file(file_path=path):
-                if not os.path.exists(file_path):
-                    messagebox.showerror("File missing", "The PDF file cannot be found.")
-                    return
-                try:
-                    os.startfile(file_path)
-                except Exception as error:
-                    messagebox.showerror("Cannot open PDF", str(error))
-
-            def remove_file(record_id=file_id, file_path=path):
-                if not messagebox.askyesno(
-                    "Remove PDF", "Do you want to remove this uploaded PDF?"
-                ):
-                    return
-                try:
-                    with sqlite3.connect(DB_NAME) as con:
-                        con.execute(
-                            "DELETE FROM uploaded_papers WHERE id=? AND student_name=?",
-                            (record_id, student_name)
-                        )
-                    if os.path.exists(file_path):
-                        os.remove(file_path)
-                    refresh_files()
-                except (OSError, sqlite3.Error) as error:
-                    messagebox.showerror("Remove failed", str(error))
-
-            make_button(
-                row, "Open", open_file,
-                bg="#F0EDFF", fg=PRIMARY,
-                font_size=8, padx=10, pady=6
-            ).pack(side="right", padx=(5, 0))
-
-            make_button(
-                row, "Remove", remove_file,
-                bg="#FCEBEC", fg=RED,
-                font_size=8, padx=9, pady=6
-            ).pack(side="right")
-
-    def upload_file():
-        path = selected_file["path"]
-
-        if not path:
-            messagebox.showwarning("Select PDF", "Please browse and select a PDF file first.")
-            return
-
-        if not os.path.isfile(path) or not path.lower().endswith(".pdf"):
-            messagebox.showerror("Invalid file", "Please select a valid PDF file.")
-            return
-
-        try:
-            file_name = os.path.basename(path)
-            destination = os.path.join(UPLOAD_DIR, file_name)
-
-            # Do not overwrite an existing uploaded file.
-            if os.path.exists(destination):
-                base, extension = os.path.splitext(file_name)
-                stamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
-                file_name = f"{base}_{stamp}{extension}"
-                destination = os.path.join(UPLOAD_DIR, file_name)
-
-            shutil.copy2(path, destination)
-
-            with sqlite3.connect(DB_NAME) as con:
-                con.execute("""
-                    INSERT INTO uploaded_papers
-                    (student_name, file_name, file_path, upload_date)
-                    VALUES (?, ?, ?, ?)
-                """, (
-                    student_name,
-                    file_name,
-                    destination,
-                    datetime.now().strftime("%d %b %Y, %I:%M %p")
-                ))
-
-            selected_file["path"] = ""
-            selected_file_label.config(text="No file selected", fg=MUTED)
-            messagebox.showinfo("Success", "PDF uploaded successfully!")
-            refresh_files()
-
-        except (OSError, sqlite3.Error) as error:
-            messagebox.showerror("Upload failed", str(error))
-
-    make_button(
-        upload_card, "Upload PDF", upload_file,
-        font_size=9, padx=20, pady=8
-    ).pack(pady=(8, 3))
-
-    refresh_files()
-
-    # ---------------- RIGHT INFORMATION PANEL ----------------
-    info = tk.Frame(
-        right, bg=WHITE,
-        highlightthickness=1, highlightbackground=BORDER,
-        padx=14, pady=14
-    )
-    info.pack(fill="x")
-
-    tk.Label(
-        info, text="What you'll get",
-        bg=WHITE, fg=TEXT,
-        font=("Segoe UI", 11, "bold")
-    ).pack(anchor="w", pady=(0, 10))
-
-    benefits = [
-        ("▤", "Page summary", "Quick overview of chapter pages"),
-        ("✦", "Key concepts", "Important topics to revise"),
-        ("◉", "Definitions", "Simple explanations of terms"),
-        ("∑", "Formula breakdown", "Step-by-step explanations"),
-        ("✓", "Practice quiz", "Test your understanding"),
-    ]
-
-    for symbol, title, description in benefits:
-        item = tk.Frame(info, bg=WHITE)
-        item.pack(fill="x", pady=6)
-
-        tk.Label(
-            item, text=symbol,
-            bg="#F0EDFF", fg=PRIMARY,
-            font=("Segoe UI", 11, "bold"),
-            width=3, pady=5
-        ).pack(side="left", padx=(0, 8))
-
-        words = tk.Frame(item, bg=WHITE)
-        words.pack(side="left", fill="x", expand=True)
-
-        tk.Label(
-            words, text=title,
-            bg=WHITE, fg=TEXT,
-            font=("Segoe UI", 8, "bold")
-        ).pack(anchor="w")
-
-        tk.Label(
-            words, text=description,
-            bg=WHITE, fg=MUTED,
-            font=("Segoe UI", 7),
-            wraplength=155, justify="left"
-        ).pack(anchor="w")
-
-    tips = tk.Frame(right, bg="#272A38", padx=15, pady=14)
-    tips.pack(fill="x", pady=12)
-
-    tk.Label(
-        tips, text="✦  Tips for best results",
-        bg="#272A38", fg=WHITE,
-        font=("Segoe UI", 9, "bold")
-    ).pack(anchor="w", pady=(0, 8))
-
-    for tip in [
-        "Upload one chapter at a time.",
-        "Use clear, readable PDF files.",
-        "Text-based PDFs work best.",
-    ]:
-        tk.Label(
-            tips, text="•  " + tip,
-            bg="#272A38", fg="#D8DAE3",
-            font=("Segoe UI", 8),
-            wraplength=195, justify="left"
-        ).pack(anchor="w", pady=4)
-
-    storage = tk.Frame(
-        right, bg=WHITE,
-        highlightthickness=1, highlightbackground=BORDER,
-        padx=13, pady=11
-    )
-    storage.pack(fill="x")
-
-    tk.Label(
-        storage, text="Storage",
-        bg=WHITE, fg=TEXT,
-        font=("Segoe UI", 9, "bold")
-    ).pack(anchor="w")
-
-    tk.Label(
-        storage,
-        text="Your uploaded PDFs are saved in the project's uploads folder.",
-        bg=WHITE, fg=MUTED,
-        font=("Segoe UI", 8),
-        wraplength=205, justify="left"
-    ).pack(anchor="w", pady=(5, 0))
+    tk.Button(
+        sidebar,
+        text="↩  Logout",
+        font=("Arial", 10, "bold"),
+        bg="#E85B68",
+        fg="white",
+        activebackground="#C94350",
+        activeforeground="white",
+        relief="flat",
+        padx=20,
+        pady=12,
+        cursor="hand2",
+        command=logout
+    ).pack(fill="x", padx=15, pady=10)
+
+    # --------------------------------------------------
+    # INITIAL PAGE
+    # --------------------------------------------------
+
+    show_upload_section()
