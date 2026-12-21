@@ -51,7 +51,7 @@ def create_card(parent, title, subtitle, height=450):
         parent,
         bg="white",
         width=390,
-        height=height
+        height=500
     )
 
     card.place(relx=0.5, rely=0.5, anchor="center")

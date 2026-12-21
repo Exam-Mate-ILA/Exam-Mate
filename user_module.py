@@ -181,7 +181,7 @@ def create_card(parent, scrollable=False):
             rely=0.5,
             anchor="center",
             width=510,
-            height=570
+            height=750
         )
 
         return card
@@ -669,7 +669,7 @@ def show_student_dashboard(
         rely=0.5,
         anchor="center",
         width=510,
-        height=570
+        height=750
     )
 
     tk.Label(

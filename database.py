@@ -28,9 +28,27 @@ def create_table():
             FOREIGN KEY (subject_id) REFERENCES subjects(subject_id)
         )
     """)
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS paper_files (
+            paper_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            department TEXT NOT NULL,
+            semester INTEGER NOT NULL,
+            subject TEXT NOT NULL,
+            exam_name TEXT,
+            exam_year INTEGER,
+            question_file TEXT NOT NULL,
+            answer_file TEXT NOT NULL
+        )
+    """)
 
     
     connection.commit()
     connection.close()
 
     print("Subjects table created successfully!")
+
+
+if __name__ == "__main__":
+    create_table()
+
+
