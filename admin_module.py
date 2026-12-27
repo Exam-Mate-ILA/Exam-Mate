@@ -1,16 +1,21 @@
 
 import tkinter as tk
-from tkinter import messagebox
+from tkinter import ttk, messagebox
 from database import connect_db
+from contextlib import closing
 import hashlib
 import secrets
 import re
 
 
-# ================= DATABASE SETUP =================
+# ==================================================
+# DATABASE SETUP
+# ==================================================
 
 def setup_database():
-    with connect_db() as con:
+
+    with closing(connect_db()) as con:
+
         con.execute("""
             CREATE TABLE IF NOT EXISTS admins (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -21,10 +26,15 @@ def setup_database():
             )
         """)
 
+        con.commit()
 
-# ================= PASSWORD HASHING =================
+
+# ==================================================
+# PASSWORD HASHING
+# ==================================================
 
 def hash_password(password, salt):
+
     return hashlib.pbkdf2_hmac(
         "sha256",
         password.encode(),
@@ -33,16 +43,21 @@ def hash_password(password, salt):
     ).hex()
 
 
-# ================= CLEAR PAGE =================
+# ==================================================
+# CLEAR SCREEN
+# ==================================================
 
 def clear_screen(parent):
+
     for widget in parent.winfo_children():
         widget.destroy()
 
 
-# ================= COMMON DESIGN =================
+# ==================================================
+# AUTHENTICATION CARD DESIGN
+# ==================================================
 
-def create_card(parent, title, subtitle, height=450):
+def create_card(parent, title, subtitle, height=500):
 
     clear_screen(parent)
     parent.configure(bg="#7950A9")
@@ -50,8 +65,8 @@ def create_card(parent, title, subtitle, height=450):
     card = tk.Frame(
         parent,
         bg="white",
-        width=390,
-        height=500
+        width=420,
+        height=height
     )
 
     card.place(relx=0.5, rely=0.5, anchor="center")
@@ -59,7 +74,7 @@ def create_card(parent, title, subtitle, height=450):
 
     tk.Label(
         card,
-        text="▣  ExamMate",
+        text="▣ ExamMate",
         font=("Arial", 23, "bold"),
         fg="#2864D9",
         bg="white"
@@ -68,7 +83,7 @@ def create_card(parent, title, subtitle, height=450):
     tk.Label(
         card,
         text=title,
-        font=("Arial", 17, "bold"),
+        font=("Arial", 18, "bold"),
         bg="white",
         fg="#263238"
     ).pack(pady=5)
@@ -84,7 +99,9 @@ def create_card(parent, title, subtitle, height=450):
     return card
 
 
-# ================= INPUT FIELD =================
+# ==================================================
+# INPUT FIELD
+# ==================================================
 
 def add_field(card, label, show=None):
 
@@ -107,26 +124,31 @@ def add_field(card, label, show=None):
     entry.pack(
         fill="x",
         padx=35,
-        ipady=6,
+        ipady=7,
         pady=(0, 10)
     )
 
     return entry
 
 
-# ================= ADMIN REGISTRATION =================
+# ==================================================
+# ADMIN REGISTRATION
+# ==================================================
 
 def show_admin_register(parent, on_back=None):
+
+    setup_database()
 
     card = create_card(
         parent,
         "Admin Registration",
         "Create your ExamMate admin account",
-        520
+        510
     )
 
     name_entry = add_field(card, "Full Name")
     email_entry = add_field(card, "Email ID")
+
     password_entry = add_field(
         card,
         "Create Password",
@@ -140,6 +162,7 @@ def show_admin_register(parent, on_back=None):
         password = password_entry.get()
 
         if not name or not email or not password:
+
             messagebox.showwarning(
                 "Missing Details",
                 "Please fill in all fields."
@@ -147,6 +170,7 @@ def show_admin_register(parent, on_back=None):
             return
 
         if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
+
             messagebox.showerror(
                 "Invalid Email",
                 "Enter a valid email address."
@@ -154,6 +178,7 @@ def show_admin_register(parent, on_back=None):
             return
 
         if len(password) < 6:
+
             messagebox.showerror(
                 "Weak Password",
                 "Password must contain at least 6 characters."
@@ -164,7 +189,8 @@ def show_admin_register(parent, on_back=None):
         password_hash = hash_password(password, salt)
 
         try:
-            with connect_db() as con:
+
+            with closing(connect_db()) as con:
 
                 con.execute("""
                     INSERT INTO admins
@@ -177,6 +203,8 @@ def show_admin_register(parent, on_back=None):
                     password_hash
                 ))
 
+                con.commit()
+
             messagebox.showinfo(
                 "Success",
                 "Admin account created successfully!"
@@ -187,11 +215,14 @@ def show_admin_register(parent, on_back=None):
         except Exception as error:
 
             if "UNIQUE constraint failed" in str(error):
+
                 messagebox.showerror(
                     "Already Registered",
                     "This email is already registered."
                 )
+
             else:
+
                 messagebox.showerror(
                     "Database Error",
                     str(error)
@@ -206,7 +237,7 @@ def show_admin_register(parent, on_back=None):
         font=("Arial", 11, "bold"),
         relief="flat",
         cursor="hand2"
-    ).pack(fill="x", padx=35, ipady=8, pady=15)
+    ).pack(fill="x", padx=35, ipady=9, pady=15)
 
     tk.Button(
         card,
@@ -219,6 +250,7 @@ def show_admin_register(parent, on_back=None):
     ).pack()
 
     if on_back:
+
         tk.Button(
             card,
             text="Back",
@@ -230,18 +262,23 @@ def show_admin_register(parent, on_back=None):
         ).pack(pady=5)
 
 
-# ================= ADMIN LOGIN =================
+# ==================================================
+# ADMIN LOGIN
+# ==================================================
 
 def show_admin_login(parent, on_back=None):
+
+    setup_database()
 
     card = create_card(
         parent,
         "Admin Login",
         "Login to your ExamMate admin account",
-        430
+        440
     )
 
     email_entry = add_field(card, "Email ID")
+
     password_entry = add_field(
         card,
         "Password",
@@ -254,6 +291,7 @@ def show_admin_login(parent, on_back=None):
         password = password_entry.get()
 
         if not email or not password:
+
             messagebox.showwarning(
                 "Missing Details",
                 "Enter your email and password."
@@ -261,7 +299,8 @@ def show_admin_login(parent, on_back=None):
             return
 
         try:
-            with connect_db() as con:
+
+            with closing(connect_db()) as con:
 
                 admin = con.execute("""
                     SELECT full_name, password_salt, password_hash
@@ -270,13 +309,17 @@ def show_admin_login(parent, on_back=None):
                 """, (email,)).fetchone()
 
             if admin is None:
+
                 messagebox.showerror(
                     "Login Failed",
                     "Admin account not found."
                 )
                 return
 
-            entered_hash = hash_password(password, admin[1])
+            entered_hash = hash_password(
+                password,
+                admin[1]
+            )
 
             if secrets.compare_digest(entered_hash, admin[2]):
 
@@ -285,15 +328,21 @@ def show_admin_login(parent, on_back=None):
                     "Welcome to ExamMate Admin!"
                 )
 
-                show_admin_dashboard(parent, admin[0])
+                show_admin_dashboard(
+                    parent,
+                    admin[0],
+                    on_back
+                )
 
             else:
+
                 messagebox.showerror(
                     "Login Failed",
                     "Incorrect password."
                 )
 
         except Exception as error:
+
             messagebox.showerror(
                 "Database Error",
                 str(error)
@@ -308,7 +357,7 @@ def show_admin_login(parent, on_back=None):
         font=("Arial", 11, "bold"),
         relief="flat",
         cursor="hand2"
-    ).pack(fill="x", padx=35, ipady=8, pady=15)
+    ).pack(fill="x", padx=35, ipady=9, pady=15)
 
     tk.Button(
         card,
@@ -321,6 +370,7 @@ def show_admin_login(parent, on_back=None):
     ).pack()
 
     if on_back:
+
         tk.Button(
             card,
             text="Back",
@@ -332,32 +382,577 @@ def show_admin_login(parent, on_back=None):
         ).pack(pady=5)
 
 
-# ================= ADMIN DASHBOARD =================
+# ==================================================
+# DASHBOARD STATISTICS
+# ==================================================
 
-def show_admin_dashboard(parent, admin_name):
+def get_dashboard_stats():
 
-    card = create_card(
+    with closing(connect_db()) as con:
+
+        subjects = con.execute(
+            "SELECT COUNT(*) FROM subjects"
+        ).fetchone()[0]
+
+        answers = con.execute(
+            "SELECT COUNT(*) FROM answers"
+        ).fetchone()[0]
+
+        papers = con.execute(
+            "SELECT COUNT(*) FROM paper_files"
+        ).fetchone()[0]
+
+    return subjects, answers, papers
+
+
+# ==================================================
+# ADMIN DASHBOARD
+# ==================================================
+
+def show_admin_dashboard(parent, admin_name, on_logout=None):
+
+    clear_screen(parent)
+    parent.configure(bg="#F4F1F8")
+
+    # MAIN LAYOUT
+
+    main_frame = tk.Frame(
         parent,
-        "Admin Dashboard",
-        "Welcome, " + admin_name,
-        400
+        bg="#F4F1F8"
     )
 
+    main_frame.pack(
+        fill="both",
+        expand=True
+    )
+
+    # ==================================================
+    # SIDEBAR
+    # ==================================================
+
+    sidebar = tk.Frame(
+        main_frame,
+        bg="#302044",
+        width=220
+    )
+
+    sidebar.pack(
+        side="left",
+        fill="y"
+    )
+
+    sidebar.pack_propagate(False)
+
     tk.Label(
-        card,
-        text="You are logged in as Admin.",
-        font=("Arial", 11),
-        bg="white",
-        fg="#555555"
-    ).pack(pady=20)
+        sidebar,
+        text="▣ ExamMate",
+        font=("Arial", 22, "bold"),
+        bg="#302044",
+        fg="white"
+    ).pack(pady=(30, 8))
+
+    tk.Label(
+        sidebar,
+        text="ADMIN PANEL",
+        font=("Arial", 9, "bold"),
+        bg="#302044",
+        fg="#BDA8D4"
+    ).pack(pady=(0, 35))
+
+    # CONTENT AREA
+
+    content = tk.Frame(
+        main_frame,
+        bg="#F4F1F8"
+    )
+
+    content.pack(
+        side="right",
+        fill="both",
+        expand=True
+    )
+
+    # ==================================================
+    # CLEAR CONTENT
+    # ==================================================
+
+    def clear_content():
+
+        for widget in content.winfo_children():
+            widget.destroy()
+
+    # ==================================================
+    # HEADER
+    # ==================================================
+
+    def create_header(title):
+
+        header = tk.Frame(
+            content,
+            bg="white",
+            height=75
+        )
+
+        header.pack(fill="x")
+        header.pack_propagate(False)
+
+        tk.Label(
+            header,
+            text=title,
+            font=("Arial", 19, "bold"),
+            bg="white",
+            fg="#302044"
+        ).pack(
+            side="left",
+            padx=25
+        )
+
+        tk.Label(
+            header,
+            text="Admin: " + admin_name,
+            font=("Arial", 10, "bold"),
+            bg="white",
+            fg="#7950A9"
+        ).pack(
+            side="right",
+            padx=25
+        )
+
+    # ==================================================
+    # DASHBOARD HOME
+    # ==================================================
+
+    def show_home():
+
+        clear_content()
+
+        create_header("Dashboard Overview")
+
+        body = tk.Frame(
+            content,
+            bg="#F4F1F8"
+        )
+
+        body.pack(
+            fill="both",
+            expand=True,
+            padx=25,
+            pady=25
+        )
+
+        tk.Label(
+            body,
+            text="Welcome back, " + admin_name + "!",
+            font=("Arial", 21, "bold"),
+            bg="#F4F1F8",
+            fg="#302044"
+        ).pack(anchor="w")
+
+        tk.Label(
+            body,
+            text="Here is your ExamMate application overview.",
+            font=("Arial", 10),
+            bg="#F4F1F8",
+            fg="#777777"
+        ).pack(
+            anchor="w",
+            pady=(5, 25)
+        )
+
+        try:
+
+            subject_count, answer_count, paper_count = (
+                get_dashboard_stats()
+            )
+
+            stats_error = None
+
+        except Exception as error:
+
+            subject_count = 0
+            answer_count = 0
+            paper_count = 0
+            stats_error = str(error)
+
+        if stats_error:
+
+            tk.Label(
+                body,
+                text="Unable to load statistics: " + stats_error,
+                bg="#F4F1F8",
+                fg="#D93636",
+                wraplength=650
+            ).pack(anchor="w", pady=10)
+
+        # STATISTICS CARDS
+
+        cards_frame = tk.Frame(
+            body,
+            bg="#F4F1F8"
+        )
+
+        cards_frame.pack(fill="x")
+
+        stats = [
+            ("Total Subjects", subject_count, "#7950A9"),
+            ("Total Answers", answer_count, "#2864D9"),
+            ("Question Papers", paper_count, "#159B83")
+        ]
+
+        for title, count, color in stats:
+
+            card = tk.Frame(
+                cards_frame,
+                bg="white",
+                height=140
+            )
+
+            card.pack(
+                side="left",
+                fill="both",
+                expand=True,
+                padx=(0, 12)
+            )
+
+            card.pack_propagate(False)
+
+            tk.Frame(
+                card,
+                bg=color,
+                width=5
+            ).pack(
+                side="left",
+                fill="y"
+            )
+
+            tk.Label(
+                card,
+                text=title,
+                font=("Arial", 11, "bold"),
+                bg="white",
+                fg="#777777"
+            ).pack(
+                anchor="w",
+                padx=18,
+                pady=(25, 8)
+            )
+
+            tk.Label(
+                card,
+                text=str(count),
+                font=("Arial", 26, "bold"),
+                bg="white",
+                fg="#302044"
+            ).pack(
+                anchor="w",
+                padx=18
+            )
+
+        # QUICK INFORMATION
+
+        info = tk.Frame(
+            body,
+            bg="white"
+        )
+
+        info.pack(
+            fill="x",
+            pady=30
+        )
+
+        tk.Label(
+            info,
+            text="Quick Information",
+            font=("Arial", 15, "bold"),
+            bg="white",
+            fg="#302044"
+        ).pack(
+            anchor="w",
+            padx=20,
+            pady=(20, 10)
+        )
+
+        tk.Label(
+            info,
+            text=(
+                "Welcome to the ExamMate Administration Panel.\n"
+                "Use the sidebar to manage academic resources.\n"
+                "Monitor your subjects, answers and question papers."
+            ),
+            font=("Arial", 10),
+            bg="white",
+            fg="#666666",
+            justify="left"
+        ).pack(
+            anchor="w",
+            padx=20,
+            pady=(0, 20)
+        )
+
+    # ==================================================
+    # TABLE PAGES
+    # ==================================================
+
+    def show_table_page(title, query, columns):
+
+        clear_content()
+
+        create_header(title)
+
+        body = tk.Frame(
+            content,
+            bg="#F4F1F8"
+        )
+
+        body.pack(
+            fill="both",
+            expand=True,
+            padx=25,
+            pady=25
+        )
+
+        try:
+
+            with closing(connect_db()) as con:
+                records = con.execute(query).fetchall()
+
+            table_frame = tk.Frame(body)
+            table_frame.pack(
+                fill="both",
+                expand=True
+            )
+
+            tree = ttk.Treeview(
+                table_frame,
+                columns=columns,
+                show="headings"
+            )
+
+            for column in columns:
+
+                tree.heading(
+                    column,
+                    text=column.replace("_", " ").title()
+                )
+
+                tree.column(
+                    column,
+                    width=130,
+                    anchor="center"
+                )
+
+            scrollbar = ttk.Scrollbar(
+                table_frame,
+                orient="vertical",
+                command=tree.yview
+            )
+
+            tree.configure(
+                yscrollcommand=scrollbar.set
+            )
+
+            tree.pack(
+                side="left",
+                fill="both",
+                expand=True
+            )
+
+            scrollbar.pack(
+                side="right",
+                fill="y"
+            )
+
+            for record in records:
+                tree.insert("", "end", values=record)
+
+            if not records:
+
+                tk.Label(
+                    body,
+                    text="No records available yet.",
+                    font=("Arial", 11),
+                    bg="#F4F1F8",
+                    fg="#777777"
+                ).pack(pady=15)
+
+        except Exception as error:
+
+            tk.Label(
+                body,
+                text="Unable to load records:\n" + str(error),
+                bg="#F4F1F8",
+                fg="#D93636",
+                wraplength=650
+            ).pack(pady=20)
+
+    # ==================================================
+    # PLACEHOLDER PAGES
+    # ==================================================
+
+    def show_coming_soon(title):
+
+        clear_content()
+
+        create_header(title)
+
+        tk.Label(
+            content,
+            text=title + " Management",
+            font=("Arial", 22, "bold"),
+            bg="#F4F1F8",
+            fg="#302044"
+        ).pack(pady=(120, 15))
+
+        tk.Label(
+            content,
+            text="This section will be developed in the next stage.",
+            font=("Arial", 11),
+            bg="#F4F1F8",
+            fg="#777777"
+        ).pack()
+
+    # ==================================================
+    # SIDEBAR NAVIGATION
+    # ==================================================
+
+    menu_items = [
+
+        ("Dashboard", show_home),
+
+        (
+            "Subject Management",
+            lambda: show_table_page(
+                "Subject Management",
+                "SELECT * FROM subjects",
+                ("subject_id", "subject_name", "semester")
+            )
+        ),
+
+        (
+            "Answer Management",
+            lambda: show_table_page(
+                "Answer Management",
+                "SELECT * FROM answers",
+                (
+                    "answer_id",
+                    "subject_id",
+                    "question",
+                    "answer",
+                    "marks"
+                )
+            )
+        ),
+
+        (
+            "Question Papers",
+            lambda: show_table_page(
+                "Question Papers",
+                "SELECT * FROM paper_files",
+                (
+                    "paper_id",
+                    "department",
+                    "semester",
+                    "subject",
+                    "exam_name",
+                    "exam_year",
+                    "question_file",
+                    "answer_file"
+                )
+            )
+        ),
+
+        (
+            "Student Management",
+            lambda: show_coming_soon("Student")
+        ),
+
+        (
+            "Study Materials",
+            lambda: show_coming_soon("Study Materials")
+        ),
+
+        (
+            "Analytics",
+            lambda: show_coming_soon("Analytics")
+        ),
+
+        (
+            "Settings",
+            lambda: show_coming_soon("Settings")
+        )
+    ]
+
+    for title, command in menu_items:
+
+        tk.Button(
+            sidebar,
+            text="  " + title,
+            command=command,
+            bg="#302044",
+            fg="white",
+            activebackground="#7950A9",
+            activeforeground="white",
+            font=("Arial", 10, "bold"),
+            relief="flat",
+            anchor="w",
+            cursor="hand2",
+            padx=15,
+            pady=12
+        ).pack(
+            fill="x",
+            padx=8,
+            pady=3
+        )
+
+    # ==================================================
+    # LOGOUT
+    # ==================================================
+
+    tk.Frame(
+        sidebar,
+        bg="#59436D",
+        height=1
+    ).pack(
+        fill="x",
+        padx=15,
+        pady=20
+    )
+
+    def logout():
+
+        confirm = messagebox.askyesno(
+            "Logout",
+            "Are you sure you want to logout?"
+        )
+
+        if confirm:
+
+            if on_logout:
+                on_logout()
+            else:
+                show_admin_login(parent)
 
     tk.Button(
-        card,
-        text="Logout",
-        command=lambda: show_admin_login(parent),
-        bg="#D93636",
+        sidebar,
+        text="  Logout",
+        command=logout,
+        bg="#B83245",
         fg="white",
-        font=("Arial", 11),
+        activebackground="#D93636",
+        activeforeground="white",
+        font=("Arial", 10, "bold"),
         relief="flat",
-        cursor="hand2"
-    ).pack(fill="x", padx=35, ipady=8, pady=20)
+        anchor="w",
+        cursor="hand2",
+        padx=15,
+        pady=12
+    ).pack(
+        fill="x",
+        padx=8,
+        side="bottom",
+        pady=20
+    )
+
+    # OPEN DASHBOARD AFTER LOGIN
+
+    show_home()
